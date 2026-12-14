@@ -1,0 +1,77 @@
+
+{
+  "entities": {
+    "InventoryList": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "InventoryList",
+      "type": "object",
+      "description": "Armazena uma lista de inventário semanal de compostos em máquinas.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "ID do documento, tipicamente 'weekly'."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "O nome do arquivo importado."
+        },
+        "headers": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "A linha de cabeçalho do arquivo CSV importado."
+        },
+        "items": {
+          "type": "array",
+          "description": "Um array de todos os compostos da lista, com seu status atual.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "data": {
+                "type": "object",
+                "additionalProperties": { "type": "string" },
+                "description": "Os dados originais da linha do CSV."
+              },
+              "lotNumber": { "type": ["string", "null"] },
+              "status": { "type": "string", "enum": ["idle", "found", "off-list-found"] },
+              "scanTimestamp": { "type": "number" },
+              "scanLocation": { "type": "string" }
+            },
+            "required": ["id", "data", "lotNumber", "status"]
+          }
+        }
+      },
+      "required": ["id", "fileName", "headers", "items"]
+    }
+  },
+  "auth": {
+    "providers": [
+      "email-password"
+    ]
+  },
+  "firestore": {
+    "structure": [
+       {
+        "path": "/users/{userId}/inventory/{docId}",
+        "definition": {
+          "entityName": "InventoryList",
+          "schema": {
+            "$ref": "#/backend/entities/InventoryList"
+          },
+          "description": "Armazena uma lista de inventário para um usuário. O `docId` é tipicamente 'weekly'.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "O UID do usuário autenticado."
+            },
+            {
+              "name": "docId",
+              "description": "Identificador único para o documento da lista, ex: 'weekly'."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "A estrutura de dados é por usuário para garantir privacidade e segurança. Cada usuário tem sua própria coleção de `inventory`, permitindo futuras listas diferentes, embora a implementação atual use um único documento com id 'weekly'."
+  }
+}

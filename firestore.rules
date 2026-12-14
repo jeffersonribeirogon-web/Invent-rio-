@@ -1,0 +1,17 @@
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if the user is the owner of the data
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Rules for user-specific data
+    match /users/{userId}/{document=**} {
+      // Allow read and write access only to the owner of the data
+      allow read, write: if isOwner(userId);
+    }
+  }
+}
