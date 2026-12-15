@@ -39,6 +39,10 @@
             },
             "required": ["id", "data", "lotNumber", "status"]
           }
+        },
+        "sourceDelimiter": {
+          "type": "string",
+          "description": "Delimitador original do arquivo CSV importado."
         }
       },
       "required": ["id", "fileName", "headers", "items"]

@@ -1,4 +1,5 @@
 {
   "name": "studio-3129144889",
-  "description": "App imported from Firebase Studio"
+  "description": "App imported from Firebase Studio",
+  "requestFramePermissions": ["camera"]
 }

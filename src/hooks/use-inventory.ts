@@ -1,12 +1,20 @@
-
 "use client";
 
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import type { InventoryList, ReferenceItem } from '@/lib/types';
 import { useFirebase } from '@/firebase/provider';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { useMemoFirebase } from '@/lib/utils';
+import {
+  buildLotLookupMap,
+  findCompoundHeader,
+  findLotHeader,
+  findMatchingItemIndexWithMap,
+  findWeightHeader,
+  formatLotForBaseList,
+  formatWeightForBaseList,
+} from '@/lib/inventory-format';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { doc, setDoc, updateDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
@@ -29,184 +37,255 @@ export function useInventory() {
     return doc(firestore, `users/${user.uid}/${INVENTORY_DOC_PATH}`);
   }, [user, firestore]);
 
-  const { data: inventoryData, isLoading: isInventoryLoading } = useDoc<InventoryList>(inventoryDocRef);
+  const { data: remoteInventoryData, isLoading: isInventoryLoading } =
+    useDoc<InventoryList>(inventoryDocRef);
 
-  const uploadInventoryList = useCallback((data: {
-    fileName: string;
-    headers: string[];
-    rows: { [key: string]: string }[];
-    lotColumn: string | null;
-  }) => {
-    if (!user || !firestore || !inventoryDocRef) return;
+  const [inventoryData, setInventoryData] = useState<InventoryList | null>(null);
+  const latestInventoryRef = useRef<InventoryList | null>(null);
 
-    const items: ReferenceItem[] = data.rows.map((row, index) => {
-      const lotNumber = data.lotColumn ? row[data.lotColumn] || null : Object.values(row)[0] || null;
-      return {
-        id: `${Date.now()}-${index}`, 
-        data: row,
-        lotNumber: lotNumber,
-        status: 'idle',
+  useEffect(() => {
+    latestInventoryRef.current = remoteInventoryData;
+    setInventoryData(remoteInventoryData);
+  }, [remoteInventoryData]);
+
+  const applyOptimisticUpdate = useCallback((nextData: InventoryList) => {
+    latestInventoryRef.current = nextData;
+    setInventoryData(nextData);
+  }, []);
+
+  const lotLookupMap = useMemo(
+    () => buildLotLookupMap(inventoryData?.items || []),
+    [inventoryData?.items]
+  );
+
+  const uploadInventoryList = useCallback(
+    (data: {
+      fileName: string;
+      headers: string[];
+      rows: { [key: string]: string }[];
+      lotColumn: string | null;
+      sourceDelimiter?: string;
+    }) => {
+      if (!user || !firestore || !inventoryDocRef) return;
+
+      const baseTimestamp = Date.now();
+      const items: ReferenceItem[] = data.rows.map((row, index) => {
+        const lotNumber = data.lotColumn
+          ? row[data.lotColumn] || null
+          : Object.values(row)[0] || null;
+        return {
+          id: `${baseTimestamp}-${index}`,
+          data: row,
+          lotNumber,
+          status: 'idle',
+        };
+      });
+
+      const newInventoryData: InventoryList = {
+        id: 'weekly',
+        fileName: data.fileName,
+        headers: data.headers,
+        items,
+        ...(data.sourceDelimiter ? { sourceDelimiter: data.sourceDelimiter } : {}),
       };
-    });
 
-    const newInventoryData: InventoryList = {
-      id: 'weekly',
-      fileName: data.fileName,
-      headers: data.headers,
-      items: items,
-    };
-    
-    setDoc(inventoryDocRef, newInventoryData).catch(error => {
-      console.error("Erro ao salvar lista de inventário no Firestore:", error);
-      errorEmitter.emit(
-        'permission-error',
-        new FirestorePermissionError({
-          path: inventoryDocRef.path,
-          operation: 'write',
-          requestResourceData: newInventoryData,
-        })
-      );
-    });
-  }, [user, firestore, inventoryDocRef]);
+      applyOptimisticUpdate(newInventoryData);
 
-  const findItemByLot = useCallback((lotNumber: string, location: string) => {
-    if (!inventoryData || !inventoryDocRef) {
-        throw new Error("Inventory data not loaded.");
-    }
+      setDoc(inventoryDocRef, newInventoryData).catch((error) => {
+        console.error('Erro ao salvar lista de inventário no Firestore:', error);
+        errorEmitter.emit(
+          'permission-error',
+          new FirestorePermissionError({
+            path: inventoryDocRef.path,
+            operation: 'write',
+            requestResourceData: newInventoryData,
+          })
+        );
+      });
+    },
+    [user, firestore, inventoryDocRef, applyOptimisticUpdate]
+  );
 
-    const itemIndex = inventoryData.items.findIndex(item => item.lotNumber === lotNumber);
-    
-    let updatedItem: ReferenceItem;
-    let updatedItems: ReferenceItem[];
+  const checkLotExists = useCallback(
+    (lotNumber: string): boolean => {
+      if (!lotLookupMap.size) return false;
+      return findMatchingItemIndexWithMap(lotLookupMap, lotNumber) !== -1;
+    },
+    [lotLookupMap]
+  );
 
-    if (itemIndex !== -1) {
+  const findItemByLot = useCallback(
+    (lotNumber: string, location: string) => {
+      const currentInventory = latestInventoryRef.current;
+      if (!currentInventory || !inventoryDocRef) {
+        throw new Error('Inventory data not loaded.');
+      }
+
+      const currentItems = currentInventory.items || [];
+      const currentLookup = buildLotLookupMap(currentItems);
+      const itemIndex = findMatchingItemIndexWithMap(currentLookup, lotNumber);
+
+      let updatedItem: ReferenceItem;
+      let updatedItems: ReferenceItem[];
+
+      if (itemIndex !== -1) {
         updatedItem = {
-            ...inventoryData.items[itemIndex],
-            status: 'found',
-            scanTimestamp: Date.now(),
-            scanLocation: location
+          ...currentItems[itemIndex],
+          status: 'found',
+          scanTimestamp: Date.now(),
+          scanLocation: location,
         };
-        updatedItems = [...inventoryData.items];
+        updatedItems = [...currentItems];
         updatedItems[itemIndex] = updatedItem;
-    } else {
-        const lotColumn = inventoryData.headers.find(h => h.toLowerCase().includes('lote')) || (inventoryData.headers.length > 0 ? inventoryData.headers[0] : 'Lote');
+      } else {
+        const lotColumn =
+          findLotHeader(currentInventory.headers) ||
+          (currentInventory.headers.length > 0 ? currentInventory.headers[0] : 'Lote');
+        const formattedLot = formatLotForBaseList(lotNumber, currentItems);
         const newData: { [key: string]: string } = {};
-        
-        inventoryData.headers.forEach(header => {
-            newData[header] = '';
+
+        currentInventory.headers.forEach((header) => {
+          newData[header] = '';
         });
-        newData[lotColumn] = `${lotNumber}`;
+        newData[lotColumn] = formattedLot;
 
         updatedItem = {
-            id: `${Date.now()}-manual`,
-            data: newData,
-            lotNumber: lotNumber,
-            status: 'off-list-found',
-            scanTimestamp: Date.now(),
-            scanLocation: location
+          id: `${Date.now()}-manual`,
+          data: newData,
+          lotNumber: formattedLot,
+          status: 'off-list-found',
+          scanTimestamp: Date.now(),
+          scanLocation: location,
         };
-        updatedItems = [...inventoryData.items, updatedItem];
-    }
+        updatedItems = [...currentItems, updatedItem];
+      }
 
-    const dataToUpdate = { items: updatedItems };
-    updateDoc(inventoryDocRef, dataToUpdate).catch(error => {
-      console.error("Erro ao atualizar lote no Firestore:", error);
-      errorEmitter.emit(
-        'permission-error',
-        new FirestorePermissionError({
-          path: inventoryDocRef.path,
-          operation: 'update',
-          requestResourceData: dataToUpdate,
-        })
-      );
-    });
+      applyOptimisticUpdate({
+        ...currentInventory,
+        items: updatedItems,
+      });
 
-    return updatedItem;
-    
-  }, [inventoryData, inventoryDocRef]);
+      const dataToUpdate = { items: updatedItems };
+      updateDoc(inventoryDocRef, dataToUpdate).catch((error) => {
+        console.error('Erro ao atualizar lote no Firestore:', error);
+        errorEmitter.emit(
+          'permission-error',
+          new FirestorePermissionError({
+            path: inventoryDocRef.path,
+            operation: 'update',
+            requestResourceData: dataToUpdate,
+          })
+        );
+      });
 
-  const addManualItem = useCallback((manualData: {
-    lote: string;
-    composto: string;
-    peso: string;
-  }, location: string) => {
-    if (!inventoryData || !inventoryDocRef) {
-      throw new Error("Dados de inventário não disponíveis.");
-    }
+      return updatedItem;
+    },
+    [inventoryDocRef, applyOptimisticUpdate]
+  );
 
-    const { lote, composto, peso } = manualData;
-    const itemIndex = inventoryData.items.findIndex(item => item.lotNumber === lote);
-    
-    let updatedItem: ReferenceItem;
+  const addManualItem = useCallback(
+    (
+      manualData: {
+        lote: string;
+        composto: string;
+        peso: string;
+      },
+      location: string
+    ) => {
+      if (!inventoryDocRef) {
+        throw new Error('Dados de inventário não disponíveis.');
+      }
 
-    if (itemIndex !== -1) {
-        // Item found, update its status
-        const itemToUpdate = inventoryData.items[itemIndex];
-        // Don't update if already found to prevent changing timestamp/location
+      const currentInventory = latestInventoryRef.current;
+      const { lote, composto, peso } = manualData;
+      const currentItems = currentInventory?.items || [];
+      const currentHeaders = currentInventory?.headers || [];
+      const currentLookup = buildLotLookupMap(currentItems);
+      const itemIndex = findMatchingItemIndexWithMap(currentLookup, lote);
+
+      let updatedItem: ReferenceItem;
+
+      if (itemIndex !== -1 && currentInventory) {
+        const itemToUpdate = currentItems[itemIndex];
         if (itemToUpdate.status === 'found' || itemToUpdate.status === 'off-list-found') {
-            return itemToUpdate;
+          return itemToUpdate;
         }
 
         updatedItem = {
-            ...itemToUpdate,
-            status: 'found',
-            scanTimestamp: Date.now(),
-            scanLocation: location
+          ...itemToUpdate,
+          status: 'found',
+          scanTimestamp: Date.now(),
+          scanLocation: location,
         };
-        const updatedItems = [...inventoryData.items];
+        const updatedItems = [...currentItems];
         updatedItems[itemIndex] = updatedItem;
 
-        const dataToUpdate = { items: updatedItems };
-        updateDoc(inventoryDocRef, dataToUpdate).catch(error => {
-            console.error("Erro ao atualizar item manual no Firestore:", error);
-            errorEmitter.emit(
-                'permission-error',
-                new FirestorePermissionError({
-                    path: inventoryDocRef.path,
-                    operation: 'update',
-                    requestResourceData: dataToUpdate,
-                })
-            );
+        applyOptimisticUpdate({
+          ...currentInventory,
+          items: updatedItems,
         });
-    } else {
-        // Item not found, add it as off-list-found
-        const currentItems = inventoryData.items;
-        const currentHeaders = inventoryData.headers;
-        const currentFileName = inventoryData.fileName || `Inventário Manual - ${format(new Date(), 'dd/MM/yy')}`;
-    
+
+        const dataToUpdate = { items: updatedItems };
+        updateDoc(inventoryDocRef, dataToUpdate).catch((error) => {
+          console.error('Erro ao atualizar item manual no Firestore:', error);
+          errorEmitter.emit(
+            'permission-error',
+            new FirestorePermissionError({
+              path: inventoryDocRef.path,
+              operation: 'update',
+              requestResourceData: dataToUpdate,
+            })
+          );
+        });
+      } else {
+        const currentFileName =
+          currentInventory?.fileName || `Inventário Manual - ${format(new Date(), 'dd/MM/yy')}`;
+
         let nextHeaders = [...currentHeaders];
-        const compostoHeader = nextHeaders.find(h => h.toLowerCase().includes('composto')) || 'Composto';
-        const loteHeader = nextHeaders.find(h => h.toLowerCase().includes('lote')) || 'Lote';
-        const pesoHeader = nextHeaders.find(h => h.toLowerCase().includes('peso')) || 'Peso';
+        const compostoHeader = findCompoundHeader(nextHeaders) || 'Composto';
+        const loteHeader = findLotHeader(nextHeaders) || 'Lote';
+        const pesoHeader = findWeightHeader(nextHeaders) || 'Peso';
 
         if (!nextHeaders.includes(compostoHeader)) nextHeaders = [...nextHeaders, compostoHeader];
         if (!nextHeaders.includes(loteHeader)) nextHeaders = [...nextHeaders, loteHeader];
-        if (peso && !nextHeaders.includes(pesoHeader)) nextHeaders = [...nextHeaders, pesoHeader];
+        if (peso.trim() && !nextHeaders.includes(pesoHeader)) {
+          nextHeaders = [...nextHeaders, pesoHeader];
+        }
+
+        const formattedLot = formatLotForBaseList(lote, currentItems);
+        const formattedWeight = formatWeightForBaseList(peso, currentItems, pesoHeader);
 
         const newItemData: { [key: string]: string } = {};
-        nextHeaders.forEach(h => { newItemData[h] = ''; });
-        newItemData[compostoHeader] = composto;
-        newItemData[loteHeader] = lote;
-        if (peso) newItemData[pesoHeader] = peso;
-        
+        nextHeaders.forEach((h) => {
+          newItemData[h] = '';
+        });
+        newItemData[compostoHeader] = composto.trim().toUpperCase();
+        newItemData[loteHeader] = formattedLot;
+        if (formattedWeight) newItemData[pesoHeader] = formattedWeight;
+
         updatedItem = {
-            id: `${Date.now()}-manual-${lote}`,
-            data: newItemData,
-            lotNumber: lote,
-            status: 'off-list-found',
-            scanTimestamp: Date.now(),
-            scanLocation: location,
+          id: `${Date.now()}-manual-${formattedLot}`,
+          data: newItemData,
+          lotNumber: formattedLot,
+          status: 'off-list-found',
+          scanTimestamp: Date.now(),
+          scanLocation: location,
         };
 
         const finalInventory: InventoryList = {
-            id: 'weekly',
-            fileName: currentFileName,
-            headers: nextHeaders,
-            items: [...currentItems, updatedItem]
+          id: 'weekly',
+          fileName: currentFileName,
+          headers: nextHeaders,
+          items: [...currentItems, updatedItem],
+          ...(currentInventory?.sourceDelimiter
+            ? { sourceDelimiter: currentInventory.sourceDelimiter }
+            : {}),
         };
-        
-        setDoc(inventoryDocRef, finalInventory).catch(error => {
-          console.error("Erro ao adicionar item manual no Firestore:", error);
+
+        applyOptimisticUpdate(finalInventory);
+
+        setDoc(inventoryDocRef, finalInventory).catch((error) => {
+          console.error('Erro ao adicionar item manual no Firestore:', error);
           errorEmitter.emit(
             'permission-error',
             new FirestorePermissionError({
@@ -216,17 +295,20 @@ export function useInventory() {
             })
           );
         });
-    }
-  
-    return updatedItem;
-  }, [inventoryData, inventoryDocRef]);
+      }
 
+      return updatedItem;
+    },
+    [inventoryDocRef, applyOptimisticUpdate]
+  );
 
   const clearInventory = useCallback(() => {
     if (inventoryDocRef) {
       const emptyData: InventoryList = { id: 'weekly', fileName: '', headers: [], items: [] };
-      setDoc(inventoryDocRef, emptyData).catch(error => {
-        console.error("Erro ao limpar inventário no Firestore:", error);
+      applyOptimisticUpdate(emptyData);
+
+      setDoc(inventoryDocRef, emptyData).catch((error) => {
+        console.error('Erro ao limpar inventário no Firestore:', error);
         errorEmitter.emit(
           'permission-error',
           new FirestorePermissionError({
@@ -237,57 +319,72 @@ export function useInventory() {
         );
       });
     }
-  }, [inventoryDocRef]);
+  }, [inventoryDocRef, applyOptimisticUpdate]);
 
-  const deleteItem = useCallback((itemId: string) => {
-    if (!inventoryData || !inventoryDocRef) {
-      throw new Error("Dados de inventário não carregados.");
-    }
-    const itemToUpdate = inventoryData.items.find(item => item.id === itemId);
-    if (!itemToUpdate) return;
-    
-    let updatedItems;
+  const deleteItem = useCallback(
+    (itemId: string): { action: 'reverted' | 'deleted'; item: ReferenceItem } | null => {
+      const currentInventory = latestInventoryRef.current;
+      if (!currentInventory || !inventoryDocRef) {
+        throw new Error('Dados de inventário não carregados.');
+      }
+      const itemToUpdate = currentInventory.items.find((item) => item.id === itemId);
+      if (!itemToUpdate) return null;
 
-    if (itemToUpdate.status === 'off-list-found') {
-      // Permanently remove the item if it was added manually off-list
-      updatedItems = inventoryData.items.filter(item => item.id !== itemId);
-    } else {
-      // Revert the item's status to 'idle' and remove scan details
-      updatedItems = inventoryData.items.map(item => {
-        if (item.id === itemId) {
-          return {
-            id: item.id,
-            data: item.data,
-            lotNumber: item.lotNumber,
-            status: 'idle' as 'idle',
-          };
-        }
-        return item;
+      const isOffList = itemToUpdate.status === 'off-list-found';
+      let updatedItems: ReferenceItem[];
+
+      if (isOffList) {
+        // Off-list item: permanently remove the entire record from the list
+        updatedItems = currentInventory.items.filter((item) => item.id !== itemId);
+      } else {
+        // Base-list item: keep the record in the list and revert it to not found ('idle')
+        updatedItems = currentInventory.items.map((item) => {
+          if (item.id === itemId) {
+            return {
+              id: item.id,
+              data: item.data,
+              lotNumber: item.lotNumber ?? null,
+              status: 'idle' as const,
+            };
+          }
+          return item;
+        });
+      }
+
+      applyOptimisticUpdate({
+        ...currentInventory,
+        items: updatedItems,
       });
-    }
 
-    const dataToUpdate = { items: updatedItems };
-    updateDoc(inventoryDocRef, dataToUpdate).catch(error => {
-        console.error("Erro ao remover/reverter item no Firestore:", error);
+      const dataToUpdate = { items: updatedItems };
+      updateDoc(inventoryDocRef, dataToUpdate).catch((error) => {
+        console.error('Erro ao remover/reverter item no Firestore:', error);
         errorEmitter.emit(
-            'permission-error',
-            new FirestorePermissionError({
-                path: inventoryDocRef.path,
-                operation: 'update',
-                requestResourceData: dataToUpdate,
-            })
+          'permission-error',
+          new FirestorePermissionError({
+            path: inventoryDocRef.path,
+            operation: 'update',
+            requestResourceData: dataToUpdate,
+          })
         );
-    });
-  }, [inventoryData, inventoryDocRef]);
-  
+      });
 
-  return { 
+      return {
+        action: isOffList ? 'deleted' : 'reverted',
+        item: itemToUpdate,
+      };
+    },
+    [inventoryDocRef, applyOptimisticUpdate]
+  );
+
+  return {
     inventoryData,
     uploadInventoryList,
+    checkLotExists,
     findItemByLot,
     clearInventory,
     deleteItem,
     addManualItem,
-    isLoaded: user && !isUserLoading && !isInventoryLoading,
+    isLoaded: Boolean(user && !isUserLoading && !isInventoryLoading),
   };
 }

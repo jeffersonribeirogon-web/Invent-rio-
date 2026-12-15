@@ -13,4 +13,5 @@ export interface InventoryList {
   fileName: string;
   headers: string[];
   items: ReferenceItem[];
+  sourceDelimiter?: string;
 }
