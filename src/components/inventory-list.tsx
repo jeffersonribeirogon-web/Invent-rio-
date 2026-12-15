@@ -112,15 +112,15 @@ const ItemCard = React.memo(function ItemCard({
 }: ItemCardProps) {
   const rowColorClass =
     item.status === 'found'
-      ? 'bg-green-50/50 dark:bg-green-900/20'
+      ? 'bg-emerald-500/[0.08] dark:bg-emerald-400/[0.10]'
       : item.status === 'off-list-found'
-      ? 'bg-orange-50/50 dark:bg-orange-900/20'
-      : '';
+      ? 'bg-orange-500/[0.08] dark:bg-orange-400/[0.10]'
+      : 'hover:bg-white/40 dark:hover:bg-white/[0.03]';
 
   return (
-    <div className={`border-b py-4 px-2 ${rowColorClass}`}>
+    <div className={`border-b border-black/[0.06] dark:border-white/[0.08] py-3.5 px-3 rounded-xl transition-colors ${rowColorClass}`}>
       <div className="flex justify-between items-start gap-4">
-        <div className="font-bold text-base break-all tabular-nums">
+        <div className="font-semibold text-base break-all tabular-nums tracking-tight">
           {mainHeader ? item.data[mainHeader] || "N/A" : item.id}
         </div>
         <div className="flex-shrink-0 text-right flex items-center gap-1">
@@ -174,10 +174,10 @@ const DesktopTableRow = React.memo(function DesktopTableRow({
 }: DesktopTableRowProps) {
   const rowClass =
     item.status === 'found'
-      ? 'bg-green-50/50 dark:bg-green-900/20 hover:bg-green-50 dark:hover:bg-green-900/30'
+      ? 'bg-emerald-500/[0.07] dark:bg-emerald-400/[0.10] hover:bg-emerald-500/[0.11] dark:hover:bg-emerald-400/[0.14]'
       : item.status === 'off-list-found'
-      ? 'bg-orange-50/50 dark:bg-orange-900/20 hover:bg-orange-50 dark:hover:bg-orange-900/30'
-      : '';
+      ? 'bg-orange-500/[0.07] dark:bg-orange-400/[0.10] hover:bg-orange-500/[0.11] dark:hover:bg-orange-400/[0.14]'
+      : 'hover:bg-black/[0.025] dark:hover:bg-white/[0.04]';
 
   return (
     <TableRow className={rowClass}>
@@ -333,28 +333,40 @@ const ReferenceViewComponent = ({
         />
       </div>
       <div className="flex items-center justify-between gap-2">
-        <div className="flex rounded-md bg-muted p-1">
+        <div className="flex rounded-2xl bg-slate-900/[0.06] dark:bg-white/[0.08] p-1 backdrop-blur-md">
           <Button
-            variant={activeFilter === 'all' ? 'default' : 'ghost'}
+            variant="ghost"
             size="sm"
             onClick={() => onFilterChange('all')}
-            className="h-8 px-2.5 text-xs sm:text-sm whitespace-nowrap shrink-0"
+            className={`h-8 px-3 text-xs sm:text-sm rounded-xl whitespace-nowrap shrink-0 transition-all ${
+              activeFilter === 'all'
+                ? 'bg-white dark:bg-slate-800 text-foreground shadow-sm hover:bg-white dark:hover:bg-slate-800'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
           >
             Todos
           </Button>
           <Button
-            variant={activeFilter === 'found' ? 'default' : 'ghost'}
+            variant="ghost"
             size="sm"
             onClick={() => onFilterChange('found')}
-            className="h-8 px-2.5 text-xs sm:text-sm whitespace-nowrap shrink-0"
+            className={`h-8 px-3 text-xs sm:text-sm rounded-xl whitespace-nowrap shrink-0 transition-all ${
+              activeFilter === 'found'
+                ? 'bg-white dark:bg-slate-800 text-foreground shadow-sm hover:bg-white dark:hover:bg-slate-800'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
           >
             Encontrados
           </Button>
           <Button
-            variant={activeFilter === 'idle' ? 'default' : 'ghost'}
+            variant="ghost"
             size="sm"
             onClick={() => onFilterChange('idle')}
-            className="h-8 px-2.5 text-xs sm:text-sm whitespace-nowrap shrink-0"
+            className={`h-8 px-3 text-xs sm:text-sm rounded-xl whitespace-nowrap shrink-0 transition-all ${
+              activeFilter === 'idle'
+                ? 'bg-white dark:bg-slate-800 text-foreground shadow-sm hover:bg-white dark:hover:bg-slate-800'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
           >
             Não encontrados
           </Button>
@@ -389,7 +401,7 @@ const ReferenceViewComponent = ({
       {!inSubmenu && (
         <div className="hidden md:block">
           <Table>
-            <TableHeader className="sticky top-0 bg-card z-10">
+            <TableHeader className="sticky top-0 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl z-10 border-b border-black/[0.06] dark:border-white/[0.08]">
               <TableRow>
                 {headers.map((header) => (
                   <TableHead key={header}>{header}</TableHead>

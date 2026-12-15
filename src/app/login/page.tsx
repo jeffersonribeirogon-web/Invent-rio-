@@ -98,17 +98,21 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex items-center justify-center min-h-screen bg-gray-50 dark:bg-gray-900 p-4">
+    <main className="flex items-center justify-center min-h-svh p-4">
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center mb-6 text-center">
-            <div className="flex-shrink-0 bg-primary text-primary-foreground p-3 rounded-lg mb-4">
-              <Package className="h-10 w-10"/>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Inventário de Compostos</h1>
-            <p className="text-muted-foreground">Acesse sua conta para continuar</p>
+          <div className="flex-shrink-0 bg-primary text-primary-foreground p-3.5 rounded-2xl shadow-lg shadow-primary/25 mb-4">
+            <Package className="h-9 w-9" />
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            Inventário de Compostos
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Acesse sua conta para continuar
+          </p>
         </div>
         <Tabs defaultValue="login" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-2 mb-3">
             <TabsTrigger value="login">Entrar</TabsTrigger>
             <TabsTrigger value="register">Criar Conta</TabsTrigger>
           </TabsList>

@@ -163,12 +163,27 @@ const LabelScannerComponent = ({
   }, [isCameraActive]);
 
   return (
-    <div className="relative w-full aspect-square bg-muted rounded-lg overflow-hidden flex items-center justify-center">
+    <div className="relative w-full aspect-square rounded-2xl overflow-hidden flex items-center justify-center bg-slate-950/90 border border-white/70 dark:border-white/15 shadow-inner">
       <div id={QRCODE_REGION_ID} className="w-full h-full" />
+      {isCameraActive && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-6 flex items-center justify-center"
+        >
+          <div className="relative w-4/5 h-2/5">
+            <span className="absolute top-0 left-0 h-5 w-5 border-t-2 border-l-2 border-white/80 rounded-tl-lg" />
+            <span className="absolute top-0 right-0 h-5 w-5 border-t-2 border-r-2 border-white/80 rounded-tr-lg" />
+            <span className="absolute bottom-0 left-0 h-5 w-5 border-b-2 border-l-2 border-white/80 rounded-bl-lg" />
+            <span className="absolute bottom-0 right-0 h-5 w-5 border-b-2 border-r-2 border-white/80 rounded-br-lg" />
+          </div>
+        </div>
+      )}
       {!isCameraActive && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center bg-muted/85">
-          <VideoOff className="h-6 w-6 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-5 text-center bg-slate-100/80 dark:bg-slate-900/80 backdrop-blur-xl">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-white/80 dark:border-white/10 shadow-sm">
+            <VideoOff className="h-5 w-5 text-muted-foreground" />
+          </div>
+          <p className="text-sm font-medium text-muted-foreground max-w-[240px]">
             {cameraError || 'Câmera em pausa'}
           </p>
         </div>

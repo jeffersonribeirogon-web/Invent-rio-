@@ -613,13 +613,13 @@ export default function Home() {
   );
 
   const scannerConfirmationOverlay = scannedLot && (
-    <div className="absolute bottom-0 left-0 right-0 p-4 bg-background/95 backdrop-blur-sm border-t rounded-b-lg">
+    <div className="absolute bottom-2.5 left-2.5 right-2.5 p-3.5 rounded-2xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-2xl backdrop-saturate-150 border border-white/80 dark:border-white/15 shadow-lg">
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="text-center sm:text-left">
-          <p className="text-sm text-muted-foreground">
-            {scannedLotInBase ? 'Lote identificado:' : 'Lote fora da base:'}
+          <p className="text-xs font-medium text-muted-foreground">
+            {scannedLotInBase ? 'Lote identificado' : 'Lote fora da base'}
           </p>
-          <p className="text-lg font-bold tabular-nums">{scannedLot}</p>
+          <p className="text-lg font-bold tabular-nums tracking-tight">{scannedLot}</p>
         </div>
         <div className="flex w-full sm:w-auto gap-2">
           <Button variant="outline" className="flex-1 min-h-[44px] whitespace-nowrap" onClick={handleCancelScan}>
@@ -637,30 +637,30 @@ export default function Home() {
 
   if (isCompact) {
     return (
-      <div className="min-h-svh flex flex-col bg-background">
+      <div className="min-h-svh flex flex-col">
         {sharedFileInput}
         {sharedDialogs}
 
-        <header className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+        <header className="sticky top-0 z-30 ios-glass-bar px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
             <Button
               variant="outline"
               size="sm"
               onClick={() => setIsListSubmenuOpen(true)}
-              className="min-h-[44px] px-3 gap-2 whitespace-nowrap shrink-0"
+              className="min-h-[44px] px-3.5 gap-2 whitespace-nowrap shrink-0 rounded-2xl"
               aria-label="Abrir lista de inventário"
             >
-              <ClipboardList className="h-4 w-4" />
+              <ClipboardList className="h-4 w-4 text-primary" />
               <span>Lista</span>
               {hasItems && (
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  {foundCount}/{totalCount}
+                  · {foundCount}/{totalCount}
                 </span>
               )}
             </Button>
             <div className="flex items-center gap-2 min-w-0">
-              <div className="hidden sm:flex flex-shrink-0 bg-primary text-primary-foreground p-1.5 rounded-md">
-                <Package className="h-5 w-5" />
+              <div className="hidden sm:flex flex-shrink-0 bg-primary text-primary-foreground p-1.5 rounded-xl shadow-sm shadow-primary/25">
+                <Package className="h-4 w-4" />
               </div>
               <h1 className="text-base sm:text-lg font-bold tracking-tight truncate">
                 Inventário de Compostos
@@ -671,7 +671,7 @@ export default function Home() {
         </header>
 
         <main className="flex-1 w-full max-w-2xl mx-auto p-4 sm:p-6 flex flex-col gap-4">
-          <Card className="shadow-sm">
+          <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -750,7 +750,7 @@ export default function Home() {
                 </div>
               </div>
             </CardContent>
-            <CardFooter className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t">
+            <CardFooter className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-4 border-t border-black/[0.06] dark:border-white/[0.08]">
               <Button
                 variant="outline"
                 className="w-full min-h-[44px] whitespace-nowrap"
@@ -787,8 +787,8 @@ export default function Home() {
             side="left"
             className="w-[94vw] max-w-full sm:max-w-lg p-4 flex flex-col gap-4 [&>button]:hidden"
           >
-            <SheetHeader className="flex flex-row items-center justify-between space-y-0 pb-2 border-b">
-              <SheetTitle className="text-lg font-bold">Lista de Inventário</SheetTitle>
+            <SheetHeader className="flex flex-row items-center justify-between space-y-0 pb-3 border-b border-black/[0.06] dark:border-white/[0.08]">
+              <SheetTitle className="text-lg font-bold tracking-tight">Lista de Inventário</SheetTitle>
               <Button
                 variant="ghost"
                 size="sm"
@@ -821,7 +821,7 @@ export default function Home() {
               />
             )}
 
-            <div className="flex gap-2 pt-3 border-t">
+            <div className="flex gap-2 pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
               <Button
                 variant="outline"
                 className="flex-1 min-h-[44px] whitespace-nowrap"
@@ -843,7 +843,7 @@ export default function Home() {
     <SidebarProvider>
       {sharedFileInput}
       {sharedDialogs}
-      <Sidebar collapsible="icon">
+      <Sidebar variant="floating" collapsible="icon">
         <SidebarHeader>
           <div className="flex flex-col space-y-1.5 p-2">
             <CardTitle>Painel de Controle</CardTitle>
@@ -882,10 +882,10 @@ export default function Home() {
               Importar Lista CSV/Excel
             </Button>
             {inventoryData && inventoryData.fileName && (
-              <div className="mt-2 text-sm text-muted-foreground flex items-center justify-between gap-2 p-2 rounded-md border">
-                <div className="flex items-center gap-2">
-                  <FileCheck2 className="h-5 w-5 text-green-600" />
-                  <span className="truncate"><strong>{inventoryData.fileName}</strong> ({(inventoryData.items || []).length} itens)</span>
+              <div className="mt-2 text-sm text-muted-foreground flex items-center justify-between gap-2 p-2.5 rounded-xl ios-glass-control">
+                <div className="flex items-center gap-2 min-w-0">
+                  <FileCheck2 className="h-5 w-5 text-emerald-600 shrink-0" />
+                  <span className="truncate tabular-nums"><strong>{inventoryData.fileName}</strong> · {(inventoryData.items || []).length} itens</span>
                 </div>
               </div>
             )}
@@ -922,7 +922,7 @@ export default function Home() {
             {scannerConfirmationOverlay}
           </div>
         </SidebarContent>
-        <SidebarFooter className="flex-row gap-2 p-4 border-t">
+        <SidebarFooter className="flex-row gap-2 p-4 border-t border-black/[0.06] dark:border-white/[0.08]">
           <Button variant="outline" className="w-full" onClick={handleEmailExport} disabled={!isLoaded || !hasItems}>
             <Mail className="mr-2 h-4 w-4" />
             E-mail
@@ -931,14 +931,14 @@ export default function Home() {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <main className="p-4 md:p-8 flex flex-col h-screen">
-          <header className="flex items-center justify-between gap-3 mb-6 md:mb-8">
+        <main className="p-4 md:p-8 flex flex-col min-h-svh">
+          <header className="flex items-center justify-between gap-3 mb-6 md:mb-8 rounded-2xl ios-glass px-4 py-3">
             <div className="flex items-center gap-3">
-              <SidebarTrigger />
-              <div className="flex-shrink-0 bg-primary text-primary-foreground p-2 rounded-lg">
-                <Package className="h-7 w-7 md:h-8 md:w-8"/>
+              <SidebarTrigger className="rounded-xl" />
+              <div className="flex-shrink-0 bg-primary text-primary-foreground p-2 rounded-2xl shadow-sm shadow-primary/25">
+                <Package className="h-6 w-6 md:h-7 md:w-7"/>
               </div>
-              <h1 className="text-xl md:text-3xl font-bold tracking-tight">Inventário de Compostos</h1>
+              <h1 className="text-xl md:text-2xl font-bold tracking-tight">Inventário de Compostos</h1>
             </div>
             {headerActions}
           </header>

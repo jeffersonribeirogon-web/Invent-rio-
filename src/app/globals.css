@@ -4,73 +4,74 @@
 
 @layer base {
   :root {
-    --background: 0 0% 96.1%; /* Light gray #F5F5F5 */
-    --foreground: 224 71.4% 4.1%;
+    --background: 216 33% 96%;
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 224 71.4% 4.1%;
+    --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 224 71.4% 4.1%;
-    --primary: 231 48% 48%; /* Deep blue #3F51B5 */
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 92%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 0 0% 90%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 217.2 91.2% 59.8%; /* Bright Blue */
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 231 48% 48%;
-    --chart-1: 231 48% 48%;
-    --chart-2: 217.2 91.2% 59.8%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-  }
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 231 48% 48%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 91.2% 59.8%; /* Bright Blue */
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 231 48% 48%;
-    --chart-1: 231 48% 48%;
-    --chart-2: 217.2 91.2% 59.8%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 211 100% 50%; /* Apple System Blue */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 28% 92%;
+    --secondary-foreground: 222 47% 14%;
+    --muted: 214 24% 92%;
+    --muted-foreground: 215 16% 42%;
+    --accent: 211 92% 95%;
+    --accent-foreground: 211 100% 42%;
+    --destructive: 4 86% 58%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 216 20% 86%;
+    --input: 216 20% 86%;
+    --ring: 211 100% 50%;
+    --chart-1: 211 100% 50%;
+    --chart-2: 199 89% 48%;
+    --chart-3: 151 65% 40%;
+    --chart-4: 32 95% 52%;
+    --chart-5: 4 86% 58%;
+    --radius: 1rem;
+    --sidebar-background: 216 33% 97%;
+    --sidebar-foreground: 222 47% 14%;
+    --sidebar-primary: 211 100% 50%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-accent: 214 30% 92%;
+    --sidebar-accent-foreground: 222 47% 14%;
+    --sidebar-border: 216 22% 88%;
+    --sidebar-ring: 211 100% 50%;
+  }
+
+  .dark {
+    --background: 222 47% 7%;
+    --foreground: 210 40% 98%;
+    --card: 222 40% 11%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222 40% 11%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 211 100% 56%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 217 30% 18%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217 28% 17%;
+    --muted-foreground: 215 20% 68%;
+    --accent: 217 34% 20%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 4 74% 52%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 217 24% 22%;
+    --input: 217 24% 22%;
+    --ring: 211 100% 56%;
+    --chart-1: 211 100% 56%;
+    --chart-2: 199 89% 54%;
+    --chart-3: 151 65% 46%;
+    --chart-4: 32 95% 58%;
+    --chart-5: 4 74% 52%;
+    --sidebar-background: 222 42% 9%;
+    --sidebar-foreground: 210 40% 96%;
+    --sidebar-primary: 211 100% 56%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 217 28% 17%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 217 24% 20%;
+    --sidebar-ring: 211 100% 56%;
   }
 }
 
@@ -81,5 +82,66 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+@layer utilities {
+  .ios-ambient-bg {
+    background-color: #eef3fa;
+    background-image:
+      radial-gradient(at 10% 8%, rgba(56, 139, 255, 0.16) 0px, transparent 48%),
+      radial-gradient(at 88% 12%, rgba(99, 179, 237, 0.18) 0px, transparent 46%),
+      radial-gradient(at 78% 86%, rgba(147, 197, 253, 0.16) 0px, transparent 50%),
+      radial-gradient(at 16% 84%, rgba(203, 213, 225, 0.25) 0px, transparent 52%);
+    background-attachment: fixed;
+  }
+
+  .dark .ios-ambient-bg {
+    background-color: #070c17;
+    background-image:
+      radial-gradient(at 12% 10%, rgba(0, 122, 255, 0.22) 0px, transparent 50%),
+      radial-gradient(at 86% 16%, rgba(14, 165, 233, 0.14) 0px, transparent 48%),
+      radial-gradient(at 72% 88%, rgba(30, 64, 175, 0.18) 0px, transparent 52%);
+    background-attachment: fixed;
+  }
+
+  .ios-glass {
+    @apply bg-white/75 dark:bg-slate-900/[0.72] backdrop-blur-2xl backdrop-saturate-150 border border-white/80 dark:border-white/[0.12];
+    box-shadow:
+      0 12px 36px -12px rgba(15, 23, 42, 0.12),
+      0 2px 8px -2px rgba(15, 23, 42, 0.05),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+  }
+
+  .dark .ios-glass {
+    box-shadow:
+      0 16px 40px -12px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .ios-glass-bar {
+    @apply bg-white/75 dark:bg-slate-900/75 backdrop-blur-2xl backdrop-saturate-150 border-b border-black/[0.06] dark:border-white/[0.08];
+    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.65);
+  }
+
+  .dark .ios-glass-bar {
+    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.04);
+  }
+
+  .ios-glass-control {
+    @apply bg-white/65 dark:bg-slate-800/65 backdrop-blur-xl border border-black/[0.08] dark:border-white/[0.12];
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.75);
+  }
+
+  .dark .ios-glass-control {
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
