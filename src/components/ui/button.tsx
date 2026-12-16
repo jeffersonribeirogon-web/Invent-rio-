@@ -5,20 +5,20 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium ring-offset-background transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-[background-color,border-color,color,transform,opacity] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 dark:focus-visible:ring-white/55 focus-visible:ring-offset-0 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-sm shadow-primary/25 hover:bg-primary/90",
+          "ios-glass-focus hover:bg-white/95 dark:hover:bg-white/[0.26]",
         destructive:
-          "bg-destructive text-destructive-foreground shadow-sm shadow-destructive/20 hover:bg-destructive/90",
+          "bg-destructive/90 text-destructive-foreground border border-white/30 shadow-sm shadow-destructive/20 hover:bg-destructive",
         outline:
-          "ios-glass-control text-foreground hover:bg-white/90 dark:hover:bg-slate-800/90",
+          "ios-glass-control text-foreground hover:bg-white/85 dark:hover:bg-white/[0.15]",
         secondary:
-          "bg-slate-900/[0.06] dark:bg-white/[0.1] text-foreground hover:bg-slate-900/[0.1] dark:hover:bg-white/[0.15]",
-        ghost: "hover:bg-black/[0.05] dark:hover:bg-white/[0.08] hover:text-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+          "bg-black/[0.05] dark:bg-white/[0.1] text-foreground hover:bg-black/[0.09] dark:hover:bg-white/[0.16]",
+        ghost: "hover:bg-white/50 dark:hover:bg-white/[0.1] hover:text-foreground",
+        link: "text-foreground underline-offset-4 hover:underline",
       },
       size: {
         default: "h-10 px-4 py-2",

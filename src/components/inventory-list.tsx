@@ -10,7 +10,6 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -27,15 +26,26 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from '@/components/ui/button';
 import { Input } from "@/components/ui/input";
 import { CheckCircle2, Warehouse, Calendar, AlertTriangle, Trash2, Search } from 'lucide-react';
-import { format } from 'date-fns';
 
 type FilterType = 'all' | 'found' | 'idle';
 
 const RENDER_BATCH_SIZE = 100;
+
+const ptBrDateTimeFormatter = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+function formatScanTime(timestamp?: number): string | null {
+  if (!timestamp) return null;
+  return ptBrDateTimeFormatter.format(new Date(timestamp));
+}
 
 interface ReferenceViewProps {
   fileName: string | null;
@@ -48,25 +58,26 @@ interface ReferenceViewProps {
   searchTerm: string;
   onSearchChange: (term: string) => void;
   inSubmenu?: boolean;
+  foundCount?: number;
 }
 
 const StatusIndicator = React.memo(function StatusIndicator({ item }: { item: ReferenceItem }) {
   if (item.status === 'idle') {
-    return <span className="text-muted-foreground text-sm">Não encontrado</span>;
+    return <span className="text-muted-foreground text-xs sm:text-sm whitespace-nowrap">Não encontrado</span>;
   }
 
-  const formattedTime = item.scanTimestamp
-    ? format(new Date(item.scanTimestamp), "dd/MM/yy HH:mm")
-    : null;
+  const formattedTime = formatScanTime(item.scanTimestamp);
 
   const commonInfo = (
-    <div className="text-xs text-muted-foreground ml-1 flex flex-col pl-5">
-      <span className="flex items-center gap-1">
-        <Warehouse className="h-3 w-3 shrink-0" />
-        {item.scanLocation}
-      </span>
+    <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-2.5 gap-y-0.5 pl-5">
+      {item.scanLocation && (
+        <span className="flex items-center gap-1 whitespace-nowrap">
+          <Warehouse className="h-3 w-3 shrink-0" />
+          {item.scanLocation}
+        </span>
+      )}
       {formattedTime && (
-        <span className="flex items-center gap-1 tabular-nums">
+        <span className="flex items-center gap-1 tabular-nums whitespace-nowrap">
           <Calendar className="h-3 w-3 shrink-0" />
           {formattedTime}
         </span>
@@ -76,9 +87,9 @@ const StatusIndicator = React.memo(function StatusIndicator({ item }: { item: Re
 
   if (item.status === 'found') {
     return (
-      <div className="flex flex-col items-start gap-1.5 text-green-600">
-        <div className="flex items-center gap-1.5 font-medium">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
+      <div className="flex flex-col items-start gap-0.5 text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center gap-1.5 text-xs sm:text-sm font-medium whitespace-nowrap">
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
           <span>Encontrado</span>
         </div>
         {commonInfo}
@@ -87,9 +98,9 @@ const StatusIndicator = React.memo(function StatusIndicator({ item }: { item: Re
   }
 
   return (
-    <div className="flex flex-col items-start gap-1.5 text-orange-500">
-      <div className="flex items-center gap-1.5 font-medium">
-        <AlertTriangle className="h-4 w-4 shrink-0" />
+    <div className="flex flex-col items-start gap-0.5 text-orange-600 dark:text-orange-400">
+      <div className="flex items-center gap-1.5 text-xs sm:text-sm font-medium whitespace-nowrap">
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
         <span>Fora do Coin Mix</span>
       </div>
       {commonInfo}
@@ -119,7 +130,7 @@ const ItemCard = React.memo(function ItemCard({
 
   return (
     <div className={`border-b border-black/[0.06] dark:border-white/[0.08] py-3.5 px-3 rounded-xl transition-colors ${rowColorClass}`}>
-      <div className="flex justify-between items-start gap-4">
+      <div className="flex justify-between items-start gap-3">
         <div className="font-semibold text-base break-all tabular-nums tracking-tight">
           {mainHeader ? item.data[mainHeader] || "N/A" : item.id}
         </div>
@@ -130,7 +141,7 @@ const ItemCard = React.memo(function ItemCard({
               variant="ghost"
               size="icon"
               onClick={() => onRequestDelete(item)}
-              className="h-9 w-9 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+              className="h-9 w-9 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive shrink-0"
               title={
                 item.status === 'off-list-found'
                   ? 'Apagar lote fora da lista'
@@ -148,10 +159,10 @@ const ItemCard = React.memo(function ItemCard({
         </div>
       </div>
       {otherHeaders.length > 0 && (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1 mt-2 text-sm text-muted-foreground">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 mt-2 text-sm text-muted-foreground">
           {otherHeaders.map((header) => (
-            <div key={header} className="flex flex-col">
-              <span className="font-medium text-foreground truncate">{header}</span>
+            <div key={header} className="flex flex-col min-w-0">
+              <span className="font-medium text-xs text-foreground truncate">{header}</span>
               <span className="truncate">{item.data[header] || "-"}</span>
             </div>
           ))}
@@ -164,30 +175,40 @@ const ItemCard = React.memo(function ItemCard({
 interface DesktopTableRowProps {
   item: ReferenceItem;
   headers: string[];
+  lotColumn: string | null;
   onRequestDelete: (item: ReferenceItem) => void;
 }
 
 const DesktopTableRow = React.memo(function DesktopTableRow({
   item,
   headers,
+  lotColumn,
   onRequestDelete,
 }: DesktopTableRowProps) {
   const rowClass =
     item.status === 'found'
-      ? 'bg-emerald-500/[0.07] dark:bg-emerald-400/[0.10] hover:bg-emerald-500/[0.11] dark:hover:bg-emerald-400/[0.14]'
+      ? 'bg-emerald-500/[0.07] dark:bg-emerald-400/[0.10] hover:bg-emerald-500/[0.12] dark:hover:bg-emerald-400/[0.15]'
       : item.status === 'off-list-found'
-      ? 'bg-orange-500/[0.07] dark:bg-orange-400/[0.10] hover:bg-orange-500/[0.11] dark:hover:bg-orange-400/[0.14]'
-      : 'hover:bg-black/[0.025] dark:hover:bg-white/[0.04]';
+      ? 'bg-orange-500/[0.07] dark:bg-orange-400/[0.10] hover:bg-orange-500/[0.12] dark:hover:bg-orange-400/[0.15]'
+      : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.04]';
 
   return (
-    <TableRow className={rowClass}>
-      {headers.map((header) => (
-        <TableCell key={`${item.id}-${header}`}>{item.data[header] || "-"}</TableCell>
-      ))}
-      <TableCell>
+    <TableRow className={`${rowClass} border-black/[0.06] dark:border-white/[0.08]`}>
+      {headers.map((header, idx) => {
+        const isLot = header === lotColumn || idx === 0;
+        return (
+          <TableCell
+            key={`${item.id}-${header}`}
+            className={`py-2.5 px-3.5 whitespace-nowrap ${isLot ? 'font-medium tabular-nums' : 'tabular-nums'}`}
+          >
+            {item.data[header] || "-"}
+          </TableCell>
+        );
+      })}
+      <TableCell className="py-2.5 px-3.5">
         <StatusIndicator item={item} />
       </TableCell>
-      <TableCell className="text-right">
+      <TableCell className="py-2.5 px-3.5 text-right w-[64px]">
         {item.status !== 'idle' && (
           <Button
             variant="ghost"
@@ -224,6 +245,7 @@ const ReferenceViewComponent = ({
   searchTerm,
   onSearchChange,
   inSubmenu = false,
+  foundCount: foundCountProp,
 }: ReferenceViewProps) => {
   const deferredSearchTerm = useDeferredValue(searchTerm);
   const [visibleLimit, setVisibleLimit] = useState(RENDER_BATCH_SIZE);
@@ -243,34 +265,46 @@ const ReferenceViewComponent = ({
 
   const filteredItems = useMemo(() => {
     const normalizedTerm = deferredSearchTerm.trim().toLowerCase();
-    const matched: ReferenceItem[] = [];
+    const scanned: ReferenceItem[] = [];
+    const unscanned: ReferenceItem[] = [];
 
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
-      const statusMatch =
-        activeFilter === 'all' ||
-        (activeFilter === 'found' && (item.status === 'found' || item.status === 'off-list-found')) ||
-        (activeFilter === 'idle' && item.status === 'idle');
-
-      if (!statusMatch) continue;
+      const isItemFound = item.status === 'found' || item.status === 'off-list-found';
+      if (activeFilter === 'found' && !isItemFound) continue;
+      if (activeFilter === 'idle' && item.status !== 'idle') continue;
 
       if (normalizedTerm) {
-        const values = Object.values(item.data);
         let foundInRow = false;
-        for (let j = 0; j < values.length; j++) {
-          if (String(values[j]).toLowerCase().includes(normalizedTerm)) {
-            foundInRow = true;
-            break;
+        const data = item.data;
+        for (const key in data) {
+          if (Object.prototype.hasOwnProperty.call(data, key)) {
+            const val = data[key];
+            if (val && String(val).toLowerCase().includes(normalizedTerm)) {
+              foundInRow = true;
+              break;
+            }
           }
         }
         if (!foundInRow) continue;
       }
 
-      matched.push(item);
+      if (item.scanTimestamp) {
+        scanned.push(item);
+      } else {
+        unscanned.push(item);
+      }
     }
 
-    matched.sort((a, b) => (b.scanTimestamp || 0) - (a.scanTimestamp || 0));
-    return matched;
+    if (scanned.length > 1) {
+      scanned.sort((a, b) => (b.scanTimestamp || 0) - (a.scanTimestamp || 0));
+    }
+
+    return unscanned.length === 0
+      ? scanned
+      : scanned.length === 0
+      ? unscanned
+      : scanned.concat(unscanned);
   }, [items, activeFilter, deferredSearchTerm]);
 
   useEffect(() => {
@@ -302,12 +336,13 @@ const ReferenceViewComponent = ({
   }, [hasMoreItems]);
 
   const foundCount = useMemo(() => {
+    if (typeof foundCountProp === 'number') return foundCountProp;
     let count = 0;
     for (let i = 0; i < items.length; i++) {
       if (items[i].status === 'found' || items[i].status === 'off-list-found') count++;
     }
     return count;
-  }, [items]);
+  }, [items, foundCountProp]);
 
   const totalCount = items.length;
 
@@ -322,25 +357,31 @@ const ReferenceViewComponent = ({
   }, [pendingDeleteItem, onDeleteItem]);
 
   const controlsSection = (
-    <div className={inSubmenu ? "flex flex-col gap-3" : "flex w-full flex-col-reverse gap-2 md:w-auto md:flex-row md:items-center"}>
-      <div className={inSubmenu ? "relative w-full" : "relative w-full md:w-48"}>
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+    <div
+      className={
+        inSubmenu
+          ? "flex flex-col gap-3"
+          : "flex flex-wrap items-center justify-between gap-2.5 w-full xl:w-auto xl:justify-end"
+      }
+    >
+      <div className={inSubmenu ? "relative w-full" : "relative w-full sm:w-56 xl:w-52"}>
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
         <Input
           placeholder="Pesquisar..."
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="h-10 pl-9 w-full"
+          className="h-9 pl-9 w-full"
         />
       </div>
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex rounded-2xl bg-slate-900/[0.06] dark:bg-white/[0.08] p-1 backdrop-blur-md">
+      <div className="flex items-center justify-between gap-2.5 w-full sm:w-auto">
+        <div className="flex rounded-2xl bg-black/[0.06] dark:bg-white/[0.08] p-1 border border-white/60 dark:border-white/[0.1] overflow-x-auto max-w-full">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => onFilterChange('all')}
-            className={`h-8 px-3 text-xs sm:text-sm rounded-xl whitespace-nowrap shrink-0 transition-all ${
+            className={`h-7 px-3 text-xs rounded-xl whitespace-nowrap shrink-0 transition-colors ${
               activeFilter === 'all'
-                ? 'bg-white dark:bg-slate-800 text-foreground shadow-sm hover:bg-white dark:hover:bg-slate-800'
+                ? 'bg-white/90 dark:bg-white/[0.18] border border-white/90 dark:border-white/25 text-foreground shadow-sm hover:bg-white/95 dark:hover:bg-white/[0.22]'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -350,9 +391,9 @@ const ReferenceViewComponent = ({
             variant="ghost"
             size="sm"
             onClick={() => onFilterChange('found')}
-            className={`h-8 px-3 text-xs sm:text-sm rounded-xl whitespace-nowrap shrink-0 transition-all ${
+            className={`h-7 px-3 text-xs rounded-xl whitespace-nowrap shrink-0 transition-colors ${
               activeFilter === 'found'
-                ? 'bg-white dark:bg-slate-800 text-foreground shadow-sm hover:bg-white dark:hover:bg-slate-800'
+                ? 'bg-white/90 dark:bg-white/[0.18] border border-white/90 dark:border-white/25 text-foreground shadow-sm hover:bg-white/95 dark:hover:bg-white/[0.22]'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -362,9 +403,9 @@ const ReferenceViewComponent = ({
             variant="ghost"
             size="sm"
             onClick={() => onFilterChange('idle')}
-            className={`h-8 px-3 text-xs sm:text-sm rounded-xl whitespace-nowrap shrink-0 transition-all ${
+            className={`h-7 px-3 text-xs rounded-xl whitespace-nowrap shrink-0 transition-colors ${
               activeFilter === 'idle'
-                ? 'bg-white dark:bg-slate-800 text-foreground shadow-sm hover:bg-white dark:hover:bg-slate-800'
+                ? 'bg-white/90 dark:bg-white/[0.18] border border-white/90 dark:border-white/25 text-foreground shadow-sm hover:bg-white/95 dark:hover:bg-white/[0.22]'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -378,72 +419,96 @@ const ReferenceViewComponent = ({
     </div>
   );
 
-  const listContent = items.length > 0 ? (
-    <ScrollArea className={inSubmenu ? "flex-1 min-h-0 w-full pr-2" : "h-[max(60vh,450px)] w-full"}>
-      <div className={inSubmenu ? "divide-y" : "md:hidden divide-y"}>
-        {visibleItems.length > 0 ? (
-          visibleItems.map((item) => (
-            <ItemCard
-              key={item.id}
-              item={item}
-              mainHeader={mainHeader}
-              otherHeaders={otherHeaders}
-              onRequestDelete={handleRequestDelete}
-            />
-          ))
-        ) : (
-          <div className="py-12 text-center text-sm text-muted-foreground">
-            Nenhum item para exibir com o filtro selecionado.
+  const listContent =
+    items.length > 0 ? (
+      <div
+        className={
+          inSubmenu
+            ? "flex-1 min-h-0 w-full overflow-y-auto glass-scroll pr-1"
+            : "flex-1 min-h-[300px] w-full overflow-auto glass-scroll rounded-2xl border border-black/[0.06] dark:border-white/[0.08]"
+        }
+      >
+        <div className={inSubmenu ? "divide-y divide-black/[0.05] dark:divide-white/[0.06]" : "md:hidden divide-y divide-black/[0.05] dark:divide-white/[0.06]"}>
+          {visibleItems.length > 0 ? (
+            visibleItems.map((item) => (
+              <ItemCard
+                key={item.id}
+                item={item}
+                mainHeader={mainHeader}
+                otherHeaders={otherHeaders}
+                onRequestDelete={handleRequestDelete}
+              />
+            ))
+          ) : (
+            <div className="py-12 text-center text-sm text-muted-foreground">
+              Nenhum item para exibir com o filtro selecionado.
+            </div>
+          )}
+        </div>
+
+        {!inSubmenu && (
+          <div className="hidden md:block w-full">
+            <table className="w-full caption-bottom text-sm">
+              <TableHeader className="sticky top-0 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md z-10 border-b border-black/[0.08] dark:border-white/[0.1]">
+                <TableRow className="hover:bg-transparent">
+                  {headers.map((header) => (
+                    <TableHead key={header} className="h-10 px-3.5 text-xs font-semibold whitespace-nowrap">
+                      {header}
+                    </TableHead>
+                  ))}
+                  <TableHead className="h-10 px-3.5 text-xs font-semibold min-w-[175px] whitespace-nowrap">
+                    Status
+                  </TableHead>
+                  <TableHead className="h-10 px-3.5 text-xs font-semibold w-[64px] text-right whitespace-nowrap">
+                    Ações
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {visibleItems.length > 0 ? (
+                  visibleItems.map((item) => (
+                    <DesktopTableRow
+                      key={item.id}
+                      item={item}
+                      headers={headers}
+                      lotColumn={lotColumn}
+                      onRequestDelete={handleRequestDelete}
+                    />
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={headers.length + 2} className="h-32 text-center text-sm text-muted-foreground">
+                      Nenhum item para exibir com o filtro selecionado.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </table>
+          </div>
+        )}
+
+        {hasMoreItems && (
+          <div ref={sentinelRef} className="py-4 flex justify-center">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setVisibleLimit((prev) => prev + RENDER_BATCH_SIZE)}
+              className="min-h-[40px]"
+            >
+              Mostrar mais ({filteredItems.length - visibleItems.length} restantes)
+            </Button>
           </div>
         )}
       </div>
-
-      {!inSubmenu && (
-        <div className="hidden md:block">
-          <Table>
-            <TableHeader className="sticky top-0 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl z-10 border-b border-black/[0.06] dark:border-white/[0.08]">
-              <TableRow>
-                {headers.map((header) => (
-                  <TableHead key={header}>{header}</TableHead>
-                ))}
-                <TableHead className="min-w-[180px]">Status</TableHead>
-                <TableHead className="w-[50px] text-right">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {visibleItems.map((item) => (
-                <DesktopTableRow
-                  key={item.id}
-                  item={item}
-                  headers={headers}
-                  onRequestDelete={handleRequestDelete}
-                />
-              ))}
-            </TableBody>
-          </Table>
+    ) : (
+      <div className="flex-1 min-h-[220px] text-center flex items-center justify-center rounded-2xl border border-dashed border-black/[0.1] dark:border-white/[0.12] p-6">
+        <div className="text-muted-foreground text-sm max-w-sm">
+          {fileName
+            ? 'Nenhum item para exibir com o filtro selecionado.'
+            : 'Importe um arquivo CSV ou Excel na barra lateral para começar a conferência.'}
         </div>
-      )}
-
-      {hasMoreItems && (
-        <div ref={sentinelRef} className="py-4 flex justify-center">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setVisibleLimit((prev) => prev + RENDER_BATCH_SIZE)}
-            className="min-h-[40px]"
-          >
-            Mostrar mais ({filteredItems.length - visibleItems.length} restantes)
-          </Button>
-        </div>
-      )}
-    </ScrollArea>
-  ) : (
-    <div className="h-48 text-center flex items-center justify-center">
-      <div className="text-muted-foreground text-sm">
-        {fileName ? 'Nenhum item para exibir com o filtro selecionado.' : 'Importe um arquivo CSV para começar.'}
       </div>
-    </div>
-  );
+    );
 
   const isOffListPendingDelete = pendingDeleteItem?.status === 'off-list-found';
   const pendingDeleteLabel = pendingDeleteItem?.lotNumber || pendingDeleteItem?.id || '';
@@ -480,9 +545,9 @@ const ReferenceViewComponent = ({
 
   if (inSubmenu) {
     return (
-      <div className="flex flex-col flex-1 min-h-0 gap-4">
+      <div className="flex flex-col flex-1 min-h-0 gap-3.5">
         {deleteConfirmDialog}
-        <div className="text-xs text-muted-foreground tabular-nums">
+        <div className="text-xs text-muted-foreground tabular-nums truncate">
           {fileName ? `${foundCount} de ${totalCount} itens encontrados · ${fileName}` : 'Nenhuma lista carregada.'}
         </div>
         {controlsSection}
@@ -492,18 +557,22 @@ const ReferenceViewComponent = ({
   }
 
   return (
-    <Card className="shadow-sm md:shadow-md">
+    <Card className="flex-1 min-h-0 flex flex-col">
       {deleteConfirmDialog}
-      <CardHeader className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-        <div className="flex-grow">
-          <CardTitle>Registro de Inventário</CardTitle>
-          <CardDescription className="tabular-nums">
-            {fileName ? `${foundCount} de ${totalCount} itens encontrados.` : 'Nenhuma lista carregada.'}
+      <CardHeader className="pb-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5 shrink-0">
+        <div className="min-w-0">
+          <CardTitle className="text-lg lg:text-xl">Registro de Inventário</CardTitle>
+          <CardDescription className="tabular-nums truncate mt-0.5">
+            {fileName
+              ? `${foundCount} de ${totalCount} itens encontrados · ${fileName}`
+              : 'Nenhuma lista carregada.'}
           </CardDescription>
         </div>
         {controlsSection}
       </CardHeader>
-      <CardContent>{listContent}</CardContent>
+      <CardContent className="flex-1 min-h-0 flex flex-col pt-0 pb-5">
+        {listContent}
+      </CardContent>
     </Card>
   );
 };

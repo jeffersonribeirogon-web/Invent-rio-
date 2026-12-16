@@ -43,9 +43,11 @@ import { ManualAddDialog, OffListLotDialog } from '@/components/inventory-dialog
 import { useInventory } from '@/hooks/use-inventory';
 import { useIsCompact } from '@/hooks/use-mobile';
 import { useToast } from "@/hooks/use-toast";
-import { Trash2, Package, Loader2, Warehouse, FileUp, Mail, Video, VideoOff, FileCheck2, Search, FileDown, FileSpreadsheet, LogOut, UserCircle, ScanLine, PenSquare, CheckCircle2, ArrowLeft, ClipboardList } from 'lucide-react';
+import { Trash2, Package, Loader2, Warehouse, FileUp, Mail, Video, VideoOff, FileCheck2, Search, FileDown, FileSpreadsheet, LogOut, UserCircle, ScanLine, PenSquare, CheckCircle2, ArrowLeft, ClipboardList, Sun, Moon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { useTheme } from '@/components/theme-provider';
 import { useRef, useState, ChangeEvent, useMemo, useCallback, useEffect } from 'react';
 import { Separator } from '@/components/ui/separator';
 import { useFirebase } from '@/firebase/provider';
@@ -65,7 +67,7 @@ const LabelScanner = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="relative w-full aspect-square bg-muted rounded-lg overflow-hidden flex items-center justify-center">
+      <div className="relative w-full aspect-square rounded-2xl ios-glass-control overflow-hidden flex items-center justify-center">
         <div className="text-muted-foreground flex items-center gap-2">
           <Loader2 className="h-4 w-4 animate-spin" />
           <span>Carregando câmera...</span>
@@ -97,6 +99,7 @@ type FilterType = 'all' | 'found' | 'idle';
 export default function Home() {
   const { inventoryData, uploadInventoryList, checkLotExists, findItemByLot, clearInventory, deleteItem, addManualItem, isLoaded } = useInventory();
   const isCompact = useIsCompact();
+  const { theme, toggleTheme } = useTheme();
   const { auth, user, isUserLoading } = useFirebase();
   const router = useRouter();
   const { toast } = useToast();
@@ -218,11 +221,16 @@ export default function Home() {
     }
 
     try {
-      const foundItem = findItemByLot(scannedLot, selectedLocation);
+      const { item: foundItem, alreadyFound, previousLocation } = findItemByLot(
+        scannedLot,
+        selectedLocation
+      );
 
       toast({
-        title: "Item Encontrado!",
-        description: `Lote ${foundItem.lotNumber} marcado como encontrado em ${foundItem.scanLocation}.`,
+        title: alreadyFound ? "Lote Já Conferido (Atualizado)" : "Item Encontrado!",
+        description: alreadyFound
+          ? `Lote ${foundItem.lotNumber} já estava registrado${previousLocation ? ` em ${previousLocation}` : ''} e foi atualizado para ${foundItem.scanLocation}.`
+          : `Lote ${foundItem.lotNumber} marcado como encontrado em ${foundItem.scanLocation}.`,
       });
     } catch (error: any) {
       console.error("Erro ao processar lote escaneado:", error);
@@ -255,7 +263,7 @@ export default function Home() {
     }
 
     try {
-      const resultItem = addManualItem(
+      const { item: resultItem } = addManualItem(
         {
           lote: lot,
           composto: trimmedCompound,
@@ -300,11 +308,19 @@ export default function Home() {
       return false;
     }
     try {
-      const resultItem = addManualItem(manualData, selectedLocation);
+      const { item: resultItem, alreadyFound, previousLocation } = addManualItem(
+        manualData,
+        selectedLocation
+      );
 
       handleSoundAndVibration();
 
-      if (resultItem.status === 'off-list-found') {
+      if (alreadyFound) {
+        toast({
+          title: "Lote Já Conferido",
+          description: `O lote ${resultItem.lotNumber} já foi marcado anteriormente${previousLocation ? ` em ${previousLocation}` : ''}.`,
+        });
+      } else if (resultItem.status === 'off-list-found') {
         toast({
           title: "Item Adicionado!",
           description: `Lote ${resultItem.lotNumber} (Fora da Lista) adicionado como encontrado.`,
@@ -558,14 +574,16 @@ export default function Home() {
   );
 
   const headerActions = user && (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-1">
+      <ThemeToggle compact={!!isCompact} />
+
       <AlertDialog>
         <AlertDialogTrigger asChild>
           <Button
             variant="ghost"
             size="icon"
             disabled={!isLoaded || !hasItems}
-            className="h-11 w-11 text-destructive hover:text-destructive hover:bg-destructive/10"
+            className="h-11 w-11 rounded-full text-destructive hover:text-destructive hover:bg-destructive/10"
             aria-label="Limpar Lista"
           >
             <Trash2 className="h-5 w-5" />
@@ -603,6 +621,19 @@ export default function Home() {
             </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={toggleTheme}>
+            {theme === 'dark' ? (
+              <>
+                <Sun className="mr-2 h-4 w-4" />
+                <span>Modo Dia</span>
+              </>
+            ) : (
+              <>
+                <Moon className="mr-2 h-4 w-4" />
+                <span>Modo Noturno</span>
+              </>
+            )}
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={handleSignOut}>
             <LogOut className="mr-2 h-4 w-4" />
             <span>Sair</span>
@@ -612,28 +643,44 @@ export default function Home() {
     </div>
   );
 
-  const scannerConfirmationOverlay = scannedLot && (
-    <div className="absolute bottom-2.5 left-2.5 right-2.5 p-3.5 rounded-2xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-2xl backdrop-saturate-150 border border-white/80 dark:border-white/15 shadow-lg">
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="text-center sm:text-left">
-          <p className="text-xs font-medium text-muted-foreground">
-            {scannedLotInBase ? 'Lote identificado' : 'Lote fora da base'}
-          </p>
-          <p className="text-lg font-bold tabular-nums tracking-tight">{scannedLot}</p>
-        </div>
-        <div className="flex w-full sm:w-auto gap-2">
-          <Button variant="outline" className="flex-1 min-h-[44px] whitespace-nowrap" onClick={handleCancelScan}>
-            <ScanLine className="mr-2 h-4 w-4" />
-            Refazer
-          </Button>
-          <Button className="flex-1 min-h-[44px] whitespace-nowrap" onClick={handleConfirmScannedLot}>
-            <CheckCircle2 className="mr-2 h-4 w-4" />
-            {scannedLotInBase ? 'Confirmar' : 'Informar Dados'}
-          </Button>
+  const renderScannerConfirmationOverlay = (stacked = false) =>
+    scannedLot && (
+      <div className="absolute bottom-2.5 left-2.5 right-2.5 p-3 rounded-2xl bg-white/85 dark:bg-zinc-900/85 backdrop-blur-xl backdrop-saturate-150 border border-white/85 dark:border-white/20 shadow-lg z-20">
+        <div
+          className={
+            stacked
+              ? "flex flex-col gap-2.5"
+              : "flex flex-col sm:flex-row items-center justify-between gap-3"
+          }
+        >
+          <div className={stacked ? "text-left" : "text-center sm:text-left"}>
+            <p className="text-xs font-medium text-muted-foreground">
+              {scannedLotInBase ? 'Lote identificado' : 'Lote fora da base'}
+            </p>
+            <p className="text-lg font-bold tabular-nums tracking-tight">{scannedLot}</p>
+          </div>
+          <div className={stacked ? "grid grid-cols-2 gap-2 w-full" : "flex w-full sm:w-auto gap-2"}>
+            <Button
+              variant="outline"
+              size={stacked ? "sm" : "default"}
+              className="w-full min-h-[40px] whitespace-nowrap"
+              onClick={handleCancelScan}
+            >
+              <ScanLine className="mr-1.5 h-4 w-4" />
+              Refazer
+            </Button>
+            <Button
+              size={stacked ? "sm" : "default"}
+              className="w-full min-h-[40px] whitespace-nowrap"
+              onClick={handleConfirmScannedLot}
+            >
+              <CheckCircle2 className="mr-1.5 h-4 w-4" />
+              {scannedLotInBase ? 'Confirmar' : 'Informar'}
+            </Button>
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
 
   if (isCompact) {
     return (
@@ -650,7 +697,7 @@ export default function Home() {
               className="min-h-[44px] px-3.5 gap-2 whitespace-nowrap shrink-0 rounded-2xl"
               aria-label="Abrir lista de inventário"
             >
-              <ClipboardList className="h-4 w-4 text-primary" />
+              <ClipboardList className="h-4 w-4 text-foreground" />
               <span>Lista</span>
               {hasItems && (
                 <span className="text-xs text-muted-foreground tabular-nums">
@@ -659,7 +706,7 @@ export default function Home() {
               )}
             </Button>
             <div className="flex items-center gap-2 min-w-0">
-              <div className="hidden sm:flex flex-shrink-0 bg-primary text-primary-foreground p-1.5 rounded-xl shadow-sm shadow-primary/25">
+              <div className="hidden sm:flex flex-shrink-0 ios-glass-focus p-1.5 rounded-xl">
                 <Package className="h-4 w-4" />
               </div>
               <h1 className="text-base sm:text-lg font-bold tracking-tight truncate">
@@ -746,7 +793,7 @@ export default function Home() {
                     onScanSuccess={handleScanSuccess}
                     onCameraError={handleCameraError}
                   />
-                  {scannerConfirmationOverlay}
+                  {renderScannerConfirmationOverlay(false)}
                 </div>
               </div>
             </CardContent>
@@ -817,6 +864,7 @@ export default function Home() {
                 onDeleteItem={handleDeleteItem}
                 searchTerm={searchTerm}
                 onSearchChange={setSearchTerm}
+                foundCount={foundCount}
                 inSubmenu
               />
             )}
@@ -843,21 +891,21 @@ export default function Home() {
     <SidebarProvider>
       {sharedFileInput}
       {sharedDialogs}
-      <Sidebar variant="floating" collapsible="icon">
-        <SidebarHeader>
-          <div className="flex flex-col space-y-1.5 p-2">
-            <CardTitle>Painel de Controle</CardTitle>
-            <p className="text-sm text-muted-foreground">Importe, escaneie e adicione.</p>
+      <Sidebar variant="floating" collapsible="offcanvas">
+        <SidebarHeader className="px-4 pt-4 pb-2">
+          <div className="flex flex-col space-y-1">
+            <CardTitle className="text-lg">Painel de Controle</CardTitle>
+            <p className="text-xs text-muted-foreground">Importe, escaneie e confira os lotes.</p>
           </div>
         </SidebarHeader>
-        <SidebarContent className="space-y-4 p-4">
-          <div className="space-y-2">
-            <Label htmlFor="location-select" className="flex items-center gap-2">
-              <Warehouse className="h-4 w-4" />
+        <SidebarContent className="space-y-3.5 px-4 py-2 glass-scroll">
+          <div className="space-y-1.5">
+            <Label htmlFor="location-select" className="flex items-center gap-2 text-xs font-semibold">
+              <Warehouse className="h-3.5 w-3.5" />
               Local de Leitura
             </Label>
             <Select value={selectedLocation} onValueChange={setSelectedLocation}>
-              <SelectTrigger id="location-select">
+              <SelectTrigger id="location-select" className="h-9">
                 <SelectValue placeholder="Selecione um local" />
               </SelectTrigger>
               <SelectContent>
@@ -873,27 +921,25 @@ export default function Home() {
           <Separator />
 
           <div className="space-y-2">
-            <Label className="flex items-center gap-2">
-              <Search className="h-4 w-4" />
+            <Label className="flex items-center gap-2 text-xs font-semibold">
+              <Search className="h-3.5 w-3.5" />
               Lista de Inventário
             </Label>
-            <Button variant="outline" className="w-full" onClick={() => fileInputRef.current?.click()} disabled={!isLoaded}>
+            <Button variant="outline" size="sm" className="w-full h-9" onClick={() => fileInputRef.current?.click()} disabled={!isLoaded}>
               <FileUp className="mr-2 h-4 w-4" />
               Importar Lista CSV/Excel
             </Button>
             {inventoryData && inventoryData.fileName && (
-              <div className="mt-2 text-sm text-muted-foreground flex items-center justify-between gap-2 p-2.5 rounded-xl ios-glass-control">
-                <div className="flex items-center gap-2 min-w-0">
-                  <FileCheck2 className="h-5 w-5 text-emerald-600 shrink-0" />
-                  <span className="truncate tabular-nums"><strong>{inventoryData.fileName}</strong> · {(inventoryData.items || []).length} itens</span>
-                </div>
+              <div className="text-xs text-muted-foreground flex items-center gap-2 p-2 rounded-xl ios-glass-control">
+                <FileCheck2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span className="truncate tabular-nums">
+                  <strong className="text-foreground">{inventoryData.fileName}</strong> · {(inventoryData.items || []).length} itens
+                </span>
               </div>
             )}
           </div>
 
-          <Separator />
-
-          <Button variant="outline" className="w-full" onClick={() => setIsManualAddOpen(true)}>
+          <Button variant="outline" size="sm" className="w-full h-9" onClick={() => setIsManualAddOpen(true)}>
             <PenSquare className="mr-2 h-4 w-4" />
             Adicionar Item Manual
           </Button>
@@ -901,56 +947,71 @@ export default function Home() {
           <Separator />
 
           <div className="space-y-2 relative">
-            <div className="flex justify-between items-center">
-              <Label>Câmera</Label>
+            <div className="flex justify-between items-center gap-2">
+              <Label className="text-xs font-semibold">Câmera</Label>
               <Button
-                variant="secondary"
-                size="icon"
+                variant={isCameraOn ? "destructive" : "secondary"}
+                size="sm"
                 onClick={() => setIsCameraOn((prev) => !prev)}
-                className="h-8 w-8"
+                className="h-8 px-2.5 text-xs"
                 aria-label={isCameraOn ? 'Desligar Câmera' : 'Ligar Câmera'}
                 disabled={!!scannedLot}
               >
-                {isCameraOn ? <VideoOff className="h-5 w-5" /> : <Video className="h-5 w-5" />}
+                {isCameraOn ? (
+                  <>
+                    <VideoOff className="mr-1.5 h-3.5 w-3.5" />
+                    Pausar
+                  </>
+                ) : (
+                  <>
+                    <Video className="mr-1.5 h-3.5 w-3.5" />
+                    Ligar
+                  </>
+                )}
               </Button>
             </div>
-            <LabelScanner
-              isCameraActive={isCameraOn}
-              onScanSuccess={handleScanSuccess}
-              onCameraError={handleCameraError}
-            />
-            {scannerConfirmationOverlay}
+            <div className="relative w-full">
+              <LabelScanner
+                isCameraActive={isCameraOn}
+                onScanSuccess={handleScanSuccess}
+                onCameraError={handleCameraError}
+                className="aspect-[4/3]"
+              />
+              {renderScannerConfirmationOverlay(true)}
+            </div>
           </div>
         </SidebarContent>
-        <SidebarFooter className="flex-row gap-2 p-4 border-t border-black/[0.06] dark:border-white/[0.08]">
-          <Button variant="outline" className="w-full" onClick={handleEmailExport} disabled={!isLoaded || !hasItems}>
-            <Mail className="mr-2 h-4 w-4" />
+        <SidebarFooter className="grid grid-cols-2 gap-2 p-3.5 border-t border-black/[0.06] dark:border-white/[0.08]">
+          <Button variant="outline" size="sm" className="w-full h-9" onClick={handleEmailExport} disabled={!isLoaded || !hasItems}>
+            <Mail className="mr-1.5 h-4 w-4" />
             E-mail
           </Button>
-          {renderExportMenu("w-full")}
+          {renderExportMenu("w-full h-9")}
         </SidebarFooter>
       </Sidebar>
-      <SidebarInset>
-        <main className="p-4 md:p-8 flex flex-col min-h-svh">
-          <header className="flex items-center justify-between gap-3 mb-6 md:mb-8 rounded-2xl ios-glass px-4 py-3">
-            <div className="flex items-center gap-3">
-              <SidebarTrigger className="rounded-xl" />
-              <div className="flex-shrink-0 bg-primary text-primary-foreground p-2 rounded-2xl shadow-sm shadow-primary/25">
-                <Package className="h-6 w-6 md:h-7 md:w-7"/>
+      <SidebarInset className="lg:h-svh lg:overflow-hidden">
+        <div className="p-4 lg:p-6 flex flex-col gap-4 lg:gap-5 flex-1 min-h-0 min-w-0">
+          <header className="flex items-center justify-between gap-3 rounded-2xl ios-glass px-4 py-2.5 shrink-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <SidebarTrigger className="rounded-xl h-9 w-9 shrink-0" />
+              <div className="flex-shrink-0 ios-glass-focus p-2 rounded-2xl">
+                <Package className="h-5 w-5 lg:h-6 lg:w-6" />
               </div>
-              <h1 className="text-xl md:text-2xl font-bold tracking-tight">Inventário de Compostos</h1>
+              <h1 className="text-lg lg:text-xl font-bold tracking-tight truncate">
+                Inventário de Compostos
+              </h1>
             </div>
-            {headerActions}
+            <div className="shrink-0">{headerActions}</div>
           </header>
 
-          <div className="flex-grow">
+          <div className="flex-1 min-h-0 min-w-0 flex flex-col">
             {!isLoaded ? (
-              <Card>
+              <Card className="flex-1">
                 <CardHeader>
                   <Skeleton className="h-6 w-40" />
                   <Skeleton className="h-4 w-56 mt-1" />
                 </CardHeader>
-                <CardContent className="space-y-2">
+                <CardContent className="space-y-2.5">
                   <Skeleton className="h-12 w-full" />
                   <Skeleton className="h-12 w-full" />
                   <Skeleton className="h-12 w-full" />
@@ -967,10 +1028,11 @@ export default function Home() {
                 onDeleteItem={handleDeleteItem}
                 searchTerm={searchTerm}
                 onSearchChange={setSearchTerm}
+                foundCount={foundCount}
               />
             )}
           </div>
-        </main>
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

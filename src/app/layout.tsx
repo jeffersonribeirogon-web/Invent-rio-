@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { ThemeProvider } from '@/components/theme-provider';
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -30,6 +31,17 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
+const themeInitScript = `
+(function() {
+  try {
+    var saved = localStorage.getItem('inventory-theme-mode');
+    var dark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', dark);
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -41,9 +53,14 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="font-body antialiased ios-ambient-bg min-h-svh selection:bg-primary/20 selection:text-primary">
-        <FirebaseClientProvider>{children}</FirebaseClientProvider>
-        <Toaster />
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="font-body antialiased ios-ambient-bg min-h-svh selection:bg-black/10 dark:selection:bg-white/25 selection:text-foreground">
+        <ThemeProvider>
+          <FirebaseClientProvider>{children}</FirebaseClientProvider>
+          <Toaster />
+        </ThemeProvider>
       </body>
     </html>
   );

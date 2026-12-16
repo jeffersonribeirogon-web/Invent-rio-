@@ -89,6 +89,21 @@ function parseCsvLine(line: string, delimiter: string): string[] {
   return cells;
 }
 
+function deduplicateHeaders(rawHeaders: string[]): string[] {
+  const seen = new Map<string, number>();
+  const result: string[] = [];
+
+  for (let i = 0; i < rawHeaders.length; i++) {
+    const trimmed = rawHeaders[i].trim();
+    if (!trimmed) continue;
+    const count = seen.get(trimmed) ?? 0;
+    seen.set(trimmed, count + 1);
+    result.push(count === 0 ? trimmed : `${trimmed} (${count + 1})`);
+  }
+
+  return result;
+}
+
 export function parseCsvText(rawContent: string): {
   headers: string[];
   rows: Record<string, string>[];
@@ -101,7 +116,7 @@ export function parseCsvText(rawContent: string): {
   }
 
   const delimiter = detectCsvDelimiter(lines[0]);
-  const headers = parseCsvLine(lines[0], delimiter).filter((h) => h.length > 0);
+  const headers = deduplicateHeaders(parseCsvLine(lines[0], delimiter));
   const rawRows = lines.slice(1).map((line) => parseCsvLine(line, delimiter));
 
   const rows = rawRows.map((row) => {
@@ -136,7 +151,7 @@ export async function parseSpreadsheetBuffer(buffer: ArrayBuffer): Promise<{
     return { headers: [], rows: [] };
   }
 
-  const headers = matrix[0].map((cell) => String(cell ?? '').trim()).filter((h) => h.length > 0);
+  const headers = deduplicateHeaders(matrix[0].map((cell) => String(cell ?? '')));
   const rows: Record<string, string>[] = [];
 
   for (let rowIdx = 1; rowIdx < matrix.length; rowIdx++) {

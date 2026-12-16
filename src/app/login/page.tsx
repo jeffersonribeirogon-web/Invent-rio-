@@ -22,6 +22,7 @@ import {
   signInWithEmailAndPassword,
 } from "firebase/auth";
 import { Loader2, Package } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -98,10 +99,13 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex items-center justify-center min-h-svh p-4">
+    <main className="relative flex items-center justify-center min-h-svh p-4">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center mb-6 text-center">
-          <div className="flex-shrink-0 bg-primary text-primary-foreground p-3.5 rounded-2xl shadow-lg shadow-primary/25 mb-4">
+          <div className="flex-shrink-0 ios-glass-focus p-3.5 rounded-2xl mb-4">
             <Package className="h-9 w-9" />
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
